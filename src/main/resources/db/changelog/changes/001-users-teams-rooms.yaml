@@ -1,0 +1,76 @@
+databaseChangeLog:
+  - changeSet:
+      id: 001-create-teams
+      author: kairos
+      changes:
+        - createTable:
+            tableName: teams
+            columns:
+              - column: {name: id, type: uuid, constraints: {primaryKey: true, nullable: false}}
+              - column: {name: name, type: "varchar(100)", constraints: {nullable: false, unique: true, uniqueConstraintName: uq_teams_name}}
+              - column: {name: description, type: "varchar(500)"}
+              - column: {name: moderator_id, type: uuid}
+              - column: {name: created_at, type: "timestamp with time zone", defaultValueComputed: now(), constraints: {nullable: false}}
+              - column: {name: updated_at, type: "timestamp with time zone", defaultValueComputed: now(), constraints: {nullable: false}}
+
+  - changeSet:
+      id: 001-create-users
+      author: kairos
+      changes:
+        - createTable:
+            tableName: users
+            columns:
+              - column: {name: id, type: uuid, constraints: {primaryKey: true, nullable: false}}
+              - column: {name: email, type: "varchar(255)", constraints: {nullable: false, unique: true, uniqueConstraintName: uq_users_email}}
+              - column: {name: password_hash, type: "varchar(255)", constraints: {nullable: false}}
+              - column: {name: full_name, type: "varchar(150)", constraints: {nullable: false}}
+              - column: {name: time_zone, type: "varchar(64)", defaultValue: UTC, constraints: {nullable: false}}
+              - column: {name: locale, type: "varchar(8)", defaultValue: uk, constraints: {nullable: false}}
+              - column: {name: role, type: "varchar(20)", defaultValue: USER, constraints: {nullable: false}}
+              - column: {name: enabled, type: boolean, defaultValueBoolean: true, constraints: {nullable: false}}
+              - column: {name: team_id, type: uuid}
+              - column: {name: created_at, type: "timestamp with time zone", defaultValueComputed: now(), constraints: {nullable: false}}
+              - column: {name: updated_at, type: "timestamp with time zone", defaultValueComputed: now(), constraints: {nullable: false}}
+        - sql:
+            sql: ALTER TABLE users ADD CONSTRAINT ck_users_role CHECK (role IN ('USER', 'MODERATOR', 'ADMIN'))
+
+  - changeSet:
+      id: 001-link-users-and-teams
+      author: kairos
+      changes:
+        - addForeignKeyConstraint:
+            baseTableName: users
+            baseColumnNames: team_id
+            constraintName: fk_users_team
+            referencedTableName: teams
+            referencedColumnNames: id
+            onDelete: SET NULL
+        - addForeignKeyConstraint:
+            baseTableName: teams
+            baseColumnNames: moderator_id
+            constraintName: fk_teams_moderator
+            referencedTableName: users
+            referencedColumnNames: id
+            onDelete: SET NULL
+        - createIndex:
+            tableName: users
+            indexName: idx_users_team
+            columns:
+              - column: {name: team_id}
+
+  - changeSet:
+      id: 001-create-rooms
+      author: kairos
+      changes:
+        - createTable:
+            tableName: rooms
+            columns:
+              - column: {name: id, type: uuid, constraints: {primaryKey: true, nullable: false}}
+              - column: {name: name, type: "varchar(100)", constraints: {nullable: false, unique: true, uniqueConstraintName: uq_rooms_name}}
+              - column: {name: capacity, type: integer, constraints: {nullable: false}}
+              - column: {name: location, type: "varchar(200)"}
+              - column: {name: active, type: boolean, defaultValueBoolean: true, constraints: {nullable: false}}
+              - column: {name: created_at, type: "timestamp with time zone", defaultValueComputed: now(), constraints: {nullable: false}}
+              - column: {name: updated_at, type: "timestamp with time zone", defaultValueComputed: now(), constraints: {nullable: false}}
+        - sql:
+            sql: ALTER TABLE rooms ADD CONSTRAINT ck_rooms_capacity CHECK (capacity > 0)
