@@ -1,0 +1,31 @@
+databaseChangeLog:
+  - changeSet:
+      id: 005-create-notifications
+      author: kairos
+      changes:
+        - createTable:
+            tableName: notifications
+            columns:
+              - column: {name: id, type: uuid, constraints: {primaryKey: true, nullable: false}}
+              - column: {name: user_id, type: uuid, constraints: {nullable: false, foreignKeyName: fk_notifications_user, referencedTableName: users, referencedColumnNames: id, deleteCascade: true}}
+              - column: {name: meeting_id, type: uuid}
+              - column: {name: type, type: "varchar(40)", constraints: {nullable: false}}
+              - column: {name: message, type: "varchar(500)", constraints: {nullable: false}}
+              - column: {name: is_read, type: boolean, defaultValueBoolean: false, constraints: {nullable: false}}
+              - column: {name: created_at, type: "timestamp with time zone", defaultValueComputed: now(), constraints: {nullable: false}}
+              - column: {name: updated_at, type: "timestamp with time zone", defaultValueComputed: now(), constraints: {nullable: false}}
+        - addForeignKeyConstraint:
+            baseTableName: notifications
+            baseColumnNames: meeting_id
+            constraintName: fk_notifications_meeting
+            referencedTableName: meetings
+            referencedColumnNames: id
+            onDelete: SET NULL
+        - sql:
+            sql: ALTER TABLE notifications ADD CONSTRAINT ck_notifications_type CHECK (type IN ('MEETING_INVITATION', 'MEETING_UPDATED', 'MEETING_CONFIRMED', 'MEETING_CANCELLED', 'PARTICIPANT_RESPONDED', 'SYSTEM'))
+        - createIndex:
+            tableName: notifications
+            indexName: idx_notifications_user_read
+            columns:
+              - column: {name: user_id}
+              - column: {name: is_read}
