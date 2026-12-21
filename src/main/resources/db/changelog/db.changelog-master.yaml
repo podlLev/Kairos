@@ -3,3 +3,5 @@ databaseChangeLog:
       file: db/changelog/changes/001-users-teams-rooms.yaml
   - include:
       file: db/changelog/changes/002-working-hours.yaml
+  - include:
+      file: db/changelog/changes/003-meetings.yaml
