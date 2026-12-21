@@ -1,0 +1,25 @@
+package com.kairos.availability;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.time.Instant;
+import java.util.Collection;
+import java.util.List;
+import java.util.UUID;
+
+public interface BusySlotRepository extends JpaRepository<BusySlot, UUID> {
+
+    /** Busy slots of the given users that overlap the half-open interval [from, to). */
+    @Query("""
+            select b from BusySlot b
+            where b.user.id in :userIds
+              and b.startTime < :to
+              and b.endTime > :from
+            order by b.startTime
+            """)
+    List<BusySlot> findOverlapping(@Param("userIds") Collection<UUID> userIds,
+                                   @Param("from") Instant from,
+                                   @Param("to") Instant to);
+}
