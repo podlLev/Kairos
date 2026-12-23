@@ -44,7 +44,7 @@ class AuthApiIntegrationTest {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
-    /** Test-only endpoint to verify method security; it is not part of the application. */
+    /** Registers the test-only probe endpoint used to verify method security. */
     @TestConfiguration
     static class ProbeConfig {
 
@@ -52,15 +52,19 @@ class AuthApiIntegrationTest {
         AdminProbe adminProbe() {
             return new AdminProbe();
         }
+    }
 
-        @RestController
-        static class AdminProbe {
+    /**
+     * Test-only endpoint, not part of the application. It is nested in the test class (not in
+     * ProbeConfig), so it is never component-scanned and is registered only by the @Bean method above.
+     */
+    @RestController
+    public static class AdminProbe {
 
-            @GetMapping("/api/test/admin")
-            @PreAuthorize("hasRole('ADMIN')")
-            String admin() {
-                return "ok";
-            }
+        @GetMapping("/api/test/admin")
+        @PreAuthorize("hasRole('ADMIN')")
+        public String admin() {
+            return "ok";
         }
     }
 
