@@ -11,3 +11,5 @@ databaseChangeLog:
       file: db/changelog/changes/005-notifications.yaml
   - include:
       file: db/changelog/changes/006-ai-request-logs.yaml
+  - include:
+      file: db/changelog/changes/007-refresh-tokens.yaml

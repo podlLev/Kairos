@@ -1,2 +1,13 @@
+# Normalise line endings: LF in the repository and in working copies.
+* text=auto eol=lf
+
 /mvnw text eol=lf
 *.cmd text eol=crlf
+*.bat text eol=crlf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.woff2 binary

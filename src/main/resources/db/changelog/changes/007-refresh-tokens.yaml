@@ -1,0 +1,20 @@
+databaseChangeLog:
+  - changeSet:
+      id: 007-create-refresh-tokens
+      author: kairos
+      changes:
+        - createTable:
+            tableName: refresh_tokens
+            columns:
+              - column: {name: id, type: uuid, constraints: {primaryKey: true, nullable: false}}
+              - column: {name: user_id, type: uuid, constraints: {nullable: false, foreignKeyName: fk_refresh_tokens_user, referencedTableName: users, referencedColumnNames: id, deleteCascade: true}}
+              - column: {name: token_hash, type: "varchar(64)", constraints: {nullable: false, unique: true, uniqueConstraintName: uq_refresh_tokens_hash}}
+              - column: {name: expires_at, type: "timestamp with time zone", constraints: {nullable: false}}
+              - column: {name: revoked_at, type: "timestamp with time zone"}
+              - column: {name: created_at, type: "timestamp with time zone", defaultValueComputed: now(), constraints: {nullable: false}}
+              - column: {name: updated_at, type: "timestamp with time zone", defaultValueComputed: now(), constraints: {nullable: false}}
+        - createIndex:
+            tableName: refresh_tokens
+            indexName: idx_refresh_tokens_user
+            columns:
+              - column: {name: user_id}
