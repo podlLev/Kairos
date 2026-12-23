@@ -1,0 +1,103 @@
+databaseChangeLog:
+  - changeSet:
+      id: 003-create-meetings
+      author: kairos
+      changes:
+        - createTable:
+            tableName: meetings
+            columns:
+              - column: {name: id, type: uuid, constraints: {primaryKey: true, nullable: false}}
+              - column: {name: title, type: "varchar(200)", constraints: {nullable: false}}
+              - column: {name: description, type: text}
+              - column: {name: organizer_id, type: uuid, constraints: {nullable: false, foreignKeyName: fk_meetings_organizer, referencedTableName: users, referencedColumnNames: id}}
+              - column: {name: room_id, type: uuid}
+              - column: {name: start_time, type: "timestamp with time zone"}
+              - column: {name: end_time, type: "timestamp with time zone"}
+              - column: {name: duration_minutes, type: integer, constraints: {nullable: false}}
+              - column: {name: status, type: "varchar(20)", defaultValue: DRAFT, constraints: {nullable: false}}
+              - column: {name: recurrence_rule, type: "varchar(255)"}
+              - column: {name: original_request, type: text}
+              - column: {name: created_at, type: "timestamp with time zone", defaultValueComputed: now(), constraints: {nullable: false}}
+              - column: {name: updated_at, type: "timestamp with time zone", defaultValueComputed: now(), constraints: {nullable: false}}
+        - addForeignKeyConstraint:
+            baseTableName: meetings
+            baseColumnNames: room_id
+            constraintName: fk_meetings_room
+            referencedTableName: rooms
+            referencedColumnNames: id
+            onDelete: SET NULL
+        - sql:
+            sql: ALTER TABLE meetings ADD CONSTRAINT ck_meetings_status CHECK (status IN ('DRAFT', 'PROPOSED', 'CONFIRMED', 'CANCELLED'))
+        - sql:
+            sql: ALTER TABLE meetings ADD CONSTRAINT ck_meetings_duration CHECK (duration_minutes > 0)
+        - sql:
+            sql: ALTER TABLE meetings ADD CONSTRAINT ck_meetings_time CHECK ((start_time IS NULL AND end_time IS NULL) OR (start_time IS NOT NULL AND end_time IS NOT NULL AND end_time > start_time))
+        - createIndex:
+            tableName: meetings
+            indexName: idx_meetings_organizer
+            columns:
+              - column: {name: organizer_id}
+        - createIndex:
+            tableName: meetings
+            indexName: idx_meetings_start_time
+            columns:
+              - column: {name: start_time}
+
+  - changeSet:
+      id: 003-create-participants
+      author: kairos
+      changes:
+        - createTable:
+            tableName: participants
+            columns:
+              - column: {name: id, type: uuid, constraints: {primaryKey: true, nullable: false}}
+              - column: {name: meeting_id, type: uuid, constraints: {nullable: false, foreignKeyName: fk_participants_meeting, referencedTableName: meetings, referencedColumnNames: id, deleteCascade: true}}
+              - column: {name: user_id, type: uuid, constraints: {foreignKeyName: fk_participants_user, referencedTableName: users, referencedColumnNames: id, deleteCascade: true}}
+              - column: {name: external_email, type: "varchar(255)"}
+              - column: {name: status, type: "varchar(20)", defaultValue: PENDING, constraints: {nullable: false}}
+              - column: {name: invite_token_hash, type: "varchar(64)", constraints: {unique: true, uniqueConstraintName: uq_participants_token}}
+              - column: {name: token_expires_at, type: "timestamp with time zone"}
+              - column: {name: responded_at, type: "timestamp with time zone"}
+              - column: {name: created_at, type: "timestamp with time zone", defaultValueComputed: now(), constraints: {nullable: false}}
+              - column: {name: updated_at, type: "timestamp with time zone", defaultValueComputed: now(), constraints: {nullable: false}}
+        - addUniqueConstraint:
+            tableName: participants
+            columnNames: meeting_id, user_id
+            constraintName: uq_participants_meeting_user
+        - addUniqueConstraint:
+            tableName: participants
+            columnNames: meeting_id, external_email
+            constraintName: uq_participants_meeting_email
+        - sql:
+            sql: ALTER TABLE participants ADD CONSTRAINT ck_participants_kind CHECK ((user_id IS NOT NULL AND external_email IS NULL) OR (user_id IS NULL AND external_email IS NOT NULL))
+        - sql:
+            sql: ALTER TABLE participants ADD CONSTRAINT ck_participants_status CHECK (status IN ('PENDING', 'ACCEPTED', 'DECLINED'))
+        - createIndex:
+            tableName: participants
+            indexName: idx_participants_meeting
+            columns:
+              - column: {name: meeting_id}
+
+  - changeSet:
+      id: 003-create-slot-proposals
+      author: kairos
+      changes:
+        - createTable:
+            tableName: slot_proposals
+            columns:
+              - column: {name: id, type: uuid, constraints: {primaryKey: true, nullable: false}}
+              - column: {name: meeting_id, type: uuid, constraints: {nullable: false, foreignKeyName: fk_slot_proposals_meeting, referencedTableName: meetings, referencedColumnNames: id, deleteCascade: true}}
+              - column: {name: start_time, type: "timestamp with time zone", constraints: {nullable: false}}
+              - column: {name: end_time, type: "timestamp with time zone", constraints: {nullable: false}}
+              - column: {name: score, type: "double precision", constraints: {nullable: false}}
+              - column: {name: explanation, type: text}
+              - column: {name: selected, type: boolean, defaultValueBoolean: false, constraints: {nullable: false}}
+              - column: {name: created_at, type: "timestamp with time zone", defaultValueComputed: now(), constraints: {nullable: false}}
+              - column: {name: updated_at, type: "timestamp with time zone", defaultValueComputed: now(), constraints: {nullable: false}}
+        - sql:
+            sql: ALTER TABLE slot_proposals ADD CONSTRAINT ck_slot_proposals_interval CHECK (end_time > start_time)
+        - createIndex:
+            tableName: slot_proposals
+            indexName: idx_slot_proposals_meeting
+            columns:
+              - column: {name: meeting_id}

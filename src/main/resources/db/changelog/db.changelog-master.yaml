@@ -1,1 +1,13 @@
-databaseChangeLog: []
+databaseChangeLog:
+  - include:
+      file: db/changelog/changes/001-users-teams-rooms.yaml
+  - include:
+      file: db/changelog/changes/002-working-hours.yaml
+  - include:
+      file: db/changelog/changes/003-meetings.yaml
+  - include:
+      file: db/changelog/changes/004-busy-slots.yaml
+  - include:
+      file: db/changelog/changes/005-notifications.yaml
+  - include:
+      file: db/changelog/changes/006-ai-request-logs.yaml

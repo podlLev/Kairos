@@ -1,0 +1,27 @@
+databaseChangeLog:
+  - changeSet:
+      id: 004-create-busy-slots
+      author: kairos
+      changes:
+        - createTable:
+            tableName: busy_slots
+            columns:
+              - column: {name: id, type: uuid, constraints: {primaryKey: true, nullable: false}}
+              - column: {name: user_id, type: uuid, constraints: {nullable: false, foreignKeyName: fk_busy_slots_user, referencedTableName: users, referencedColumnNames: id, deleteCascade: true}}
+              - column: {name: start_time, type: "timestamp with time zone", constraints: {nullable: false}}
+              - column: {name: end_time, type: "timestamp with time zone", constraints: {nullable: false}}
+              - column: {name: type, type: "varchar(20)", defaultValue: PERSONAL, constraints: {nullable: false}}
+              - column: {name: title, type: "varchar(200)"}
+              - column: {name: meeting_id, type: uuid, constraints: {foreignKeyName: fk_busy_slots_meeting, referencedTableName: meetings, referencedColumnNames: id, deleteCascade: true}}
+              - column: {name: created_at, type: "timestamp with time zone", defaultValueComputed: now(), constraints: {nullable: false}}
+              - column: {name: updated_at, type: "timestamp with time zone", defaultValueComputed: now(), constraints: {nullable: false}}
+        - sql:
+            sql: ALTER TABLE busy_slots ADD CONSTRAINT ck_busy_slots_interval CHECK (end_time > start_time)
+        - sql:
+            sql: ALTER TABLE busy_slots ADD CONSTRAINT ck_busy_slots_type CHECK (type IN ('MEETING', 'PERSONAL', 'OUT_OF_OFFICE'))
+        - createIndex:
+            tableName: busy_slots
+            indexName: idx_busy_slots_user_start
+            columns:
+              - column: {name: user_id}
+              - column: {name: start_time}
