@@ -1,14 +1,17 @@
 package com.kairos.auth;
 
+import com.kairos.auth.dto.ChangePasswordRequest;
 import com.kairos.auth.dto.LoginRequest;
 import com.kairos.auth.dto.RegisterRequest;
 import com.kairos.auth.dto.TokenResponse;
 import com.kairos.auth.exception.EmailAlreadyExistsException;
 import com.kairos.auth.exception.InvalidCredentialsException;
+import com.kairos.common.exception.BadRequestException;
 import com.kairos.security.AccessToken;
 import com.kairos.security.JwtService;
 import com.kairos.user.Role;
 import com.kairos.user.User;
+import com.kairos.user.UserNotFoundException;
 import com.kairos.user.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -20,6 +23,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Locale;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -77,6 +81,17 @@ public class AuthService {
 
     public void logout(String rawRefreshToken) {
         refreshTokenService.revoke(rawRefreshToken);
+    }
+
+    /** Changes the password and signs the user out everywhere by revoking all refresh tokens. */
+    @Transactional
+    public void changePassword(UUID userId, ChangePasswordRequest request) {
+        User user = users.findById(userId).orElseThrow(UserNotFoundException::new);
+        if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
+            throw new BadRequestException("Current password is incorrect");
+        }
+        user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
+        refreshTokenService.revokeAllForUser(userId);
     }
 
     private TokenResponse tokens(User user, String refreshToken) {
