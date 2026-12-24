@@ -11,6 +11,7 @@ import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Base64;
+import java.util.UUID;
 
 /**
  * Opaque, rotating refresh tokens. Every use of a token revokes it and issues a new one.
@@ -70,6 +71,12 @@ public class RefreshTokenService {
         repository.findByTokenHash(TokenHasher.sha256Hex(rawToken))
                 .filter(token -> !token.isRevoked())
                 .ifPresent(token -> token.setRevokedAt(clock.instant()));
+    }
+
+    /** Signs the user out on every device. */
+    @Transactional
+    public void revokeAllForUser(UUID userId) {
+        repository.revokeAllForUser(userId, clock.instant());
     }
 
     private static String generateRawToken() {

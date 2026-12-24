@@ -1,6 +1,8 @@
 package com.kairos.user;
 
-public class UserNotFoundException extends RuntimeException {
+import com.kairos.common.exception.ResourceNotFoundException;
+
+public class UserNotFoundException extends ResourceNotFoundException {
 
     public UserNotFoundException() {
         super("User not found");

@@ -1,9 +1,11 @@
 package com.kairos.common.web;
 
-import com.kairos.auth.exception.EmailAlreadyExistsException;
 import com.kairos.auth.exception.InvalidCredentialsException;
 import com.kairos.auth.exception.InvalidRefreshTokenException;
-import com.kairos.user.UserNotFoundException;
+import com.kairos.common.exception.BadRequestException;
+import com.kairos.common.exception.ConflictException;
+import com.kairos.common.exception.ResourceNotFoundException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -22,9 +24,19 @@ import java.util.Map;
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
-    @ExceptionHandler(EmailAlreadyExistsException.class)
-    ProblemDetail handleEmailExists(EmailAlreadyExistsException ex) {
-        return problem(HttpStatus.CONFLICT, "E-mail already registered", ex.getMessage());
+    @ExceptionHandler(ConflictException.class)
+    ProblemDetail handleConflict(ConflictException ex) {
+        return problem(HttpStatus.CONFLICT, "Conflict", ex.getMessage());
+    }
+
+    @ExceptionHandler(ResourceNotFoundException.class)
+    ProblemDetail handleNotFound(ResourceNotFoundException ex) {
+        return problem(HttpStatus.NOT_FOUND, "Not found", ex.getMessage());
+    }
+
+    @ExceptionHandler(BadRequestException.class)
+    ProblemDetail handleBadRequest(BadRequestException ex) {
+        return problem(HttpStatus.BAD_REQUEST, "Bad request", ex.getMessage());
     }
 
     @ExceptionHandler({InvalidCredentialsException.class, InvalidRefreshTokenException.class})
@@ -32,9 +44,10 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return problem(HttpStatus.UNAUTHORIZED, "Authentication failed", ex.getMessage());
     }
 
-    @ExceptionHandler(UserNotFoundException.class)
-    ProblemDetail handleUserNotFound(UserNotFoundException ex) {
-        return problem(HttpStatus.NOT_FOUND, "Not found", ex.getMessage());
+    /** Safety net for constraint violations that were not checked up front (e.g. concurrent writes). */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    ProblemDetail handleDataIntegrity(DataIntegrityViolationException ex) {
+        return problem(HttpStatus.CONFLICT, "Conflict", "The operation violates a data integrity constraint");
     }
 
     @Override

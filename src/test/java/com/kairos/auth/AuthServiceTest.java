@@ -1,10 +1,12 @@
 package com.kairos.auth;
 
+import com.kairos.auth.dto.ChangePasswordRequest;
 import com.kairos.auth.dto.LoginRequest;
 import com.kairos.auth.dto.RegisterRequest;
 import com.kairos.auth.dto.TokenResponse;
 import com.kairos.auth.exception.EmailAlreadyExistsException;
 import com.kairos.auth.exception.InvalidCredentialsException;
+import com.kairos.common.exception.BadRequestException;
 import com.kairos.security.AccessToken;
 import com.kairos.security.JwtService;
 import com.kairos.user.Role;
@@ -19,6 +21,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
+
+import java.util.Optional;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -91,6 +96,33 @@ class AuthServiceTest {
         assertThat(response.refreshToken()).isEqualTo("new-refresh");
         assertThat(response.tokenType()).isEqualTo("Bearer");
         assertThat(response.expiresIn()).isEqualTo(900);
+    }
+
+    @Test
+    void changePasswordRejectsWrongCurrentPassword() {
+        UUID id = UUID.randomUUID();
+        User user = User.builder().email("anna@example.com").passwordHash("{old}").fullName("Anna").build();
+        when(users.findById(id)).thenReturn(Optional.of(user));
+        when(passwordEncoder.matches("wrong", "{old}")).thenReturn(false);
+
+        assertThatThrownBy(() -> service.changePassword(id, new ChangePasswordRequest("wrong", "NewPassw0rd")))
+                .isInstanceOf(BadRequestException.class);
+        assertThat(user.getPasswordHash()).isEqualTo("{old}");
+        verify(refreshTokenService, never()).revokeAllForUser(any());
+    }
+
+    @Test
+    void changePasswordStoresNewHashAndRevokesAllRefreshTokens() {
+        UUID id = UUID.randomUUID();
+        User user = User.builder().email("anna@example.com").passwordHash("{old}").fullName("Anna").build();
+        when(users.findById(id)).thenReturn(Optional.of(user));
+        when(passwordEncoder.matches("OldPassw0rd", "{old}")).thenReturn(true);
+        when(passwordEncoder.encode("NewPassw0rd")).thenReturn("{new}");
+
+        service.changePassword(id, new ChangePasswordRequest("OldPassw0rd", "NewPassw0rd"));
+
+        assertThat(user.getPasswordHash()).isEqualTo("{new}");
+        verify(refreshTokenService).revokeAllForUser(id);
     }
 
     private static RegisterRequest request(String email) {

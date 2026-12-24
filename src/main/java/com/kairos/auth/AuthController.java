@@ -1,5 +1,6 @@
 package com.kairos.auth;
 
+import com.kairos.auth.dto.ChangePasswordRequest;
 import com.kairos.auth.dto.LoginRequest;
 import com.kairos.auth.dto.RefreshRequest;
 import com.kairos.auth.dto.RegisterRequest;
@@ -54,6 +55,13 @@ public class AuthController {
 
     @GetMapping("/me")
     public UserResponse me(@AuthenticationPrincipal Jwt jwt) {
-        return userMapper.toResponse(userService.getById(UUID.fromString(jwt.getSubject())));
+        return userService.getProfile(UUID.fromString(jwt.getSubject()));
+    }
+
+    @PostMapping("/change-password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void changePassword(@AuthenticationPrincipal Jwt jwt,
+                               @Valid @RequestBody ChangePasswordRequest request) {
+        authService.changePassword(UUID.fromString(jwt.getSubject()), request);
     }
 }
