@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.Objects;
 import java.util.UUID;
 
 @RestController
@@ -55,13 +56,13 @@ public class AuthController {
 
     @GetMapping("/me")
     public UserResponse me(@AuthenticationPrincipal Jwt jwt) {
-        return userService.getProfile(UUID.fromString(jwt.getSubject()));
+        return userService.getProfile(UUID.fromString(Objects.requireNonNull(jwt.getSubject())));
     }
 
     @PostMapping("/change-password")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void changePassword(@AuthenticationPrincipal Jwt jwt,
                                @Valid @RequestBody ChangePasswordRequest request) {
-        authService.changePassword(UUID.fromString(jwt.getSubject()), request);
+        authService.changePassword(UUID.fromString(Objects.requireNonNull(jwt.getSubject())), request);
     }
 }
