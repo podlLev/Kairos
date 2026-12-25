@@ -22,4 +22,16 @@ public interface BusySlotRepository extends JpaRepository<BusySlot, UUID> {
     List<BusySlot> findOverlapping(@Param("userIds") Collection<UUID> userIds,
                                    @Param("from") Instant from,
                                    @Param("to") Instant to);
+
+    /** Busy slots of one user that overlap the half-open interval [from, to), ordered by start. */
+    @Query("""
+            select b from BusySlot b
+            where b.user.id = :userId
+              and b.startTime < :to
+              and b.endTime > :from
+            order by b.startTime
+            """)
+    List<BusySlot> findForUser(@Param("userId") UUID userId,
+                               @Param("from") Instant from,
+                               @Param("to") Instant to);
 }
