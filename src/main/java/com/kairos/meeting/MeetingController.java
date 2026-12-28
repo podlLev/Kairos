@@ -2,9 +2,11 @@ package com.kairos.meeting;
 
 import com.kairos.common.config.OpenApiConfig;
 import com.kairos.common.web.PageResponse;
+import com.kairos.meeting.dto.AddParticipantsRequest;
 import com.kairos.meeting.dto.CreateMeetingRequest;
 import com.kairos.meeting.dto.MeetingResponse;
 import com.kairos.meeting.dto.MeetingSummary;
+import com.kairos.meeting.dto.RespondRequest;
 import com.kairos.meeting.dto.UpdateMeetingRequest;
 import com.kairos.security.AuthenticatedUser;
 import io.swagger.v3.oas.annotations.Operation;
@@ -17,6 +19,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -37,6 +40,7 @@ import java.util.UUID;
 public class MeetingController {
 
     private final MeetingService meetingService;
+    private final MeetingParticipantService participantService;
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -65,5 +69,30 @@ public class MeetingController {
                                   @PathVariable UUID id,
                                   @Valid @RequestBody UpdateMeetingRequest request) {
         return meetingService.update(id, request, AuthenticatedUser.from(jwt));
+    }
+
+    @PostMapping("/{id}/participants")
+    @Operation(summary = "Add registered users and external e-mails to a draft meeting")
+    public MeetingResponse addParticipants(@AuthenticationPrincipal Jwt jwt,
+                                           @PathVariable UUID id,
+                                           @Valid @RequestBody AddParticipantsRequest request) {
+        return participantService.add(id, request, AuthenticatedUser.from(jwt));
+    }
+
+    @DeleteMapping("/{id}/participants/{participantId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Remove a participant from a draft meeting")
+    public void removeParticipant(@AuthenticationPrincipal Jwt jwt,
+                                  @PathVariable UUID id,
+                                  @PathVariable UUID participantId) {
+        participantService.remove(id, participantId, AuthenticatedUser.from(jwt));
+    }
+
+    @PostMapping("/{id}/respond")
+    @Operation(summary = "Accept or decline the invitation to a confirmed meeting")
+    public MeetingResponse respond(@AuthenticationPrincipal Jwt jwt,
+                                   @PathVariable UUID id,
+                                   @Valid @RequestBody RespondRequest request) {
+        return participantService.respond(id, request.status(), AuthenticatedUser.from(jwt));
     }
 }
