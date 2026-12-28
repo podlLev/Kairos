@@ -1,6 +1,7 @@
 package com.kairos.availability;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -34,4 +35,13 @@ public interface BusySlotRepository extends JpaRepository<BusySlot, UUID> {
     List<BusySlot> findForUser(@Param("userId") UUID userId,
                                @Param("from") Instant from,
                                @Param("to") Instant to);
+
+    /** Removes the slots a meeting created. A bulk delete: the persistence context is deliberately kept. */
+    @Modifying(flushAutomatically = true)
+    @Query("delete from BusySlot b where b.meeting.id = :meetingId")
+    void deleteByMeetingId(@Param("meetingId") UUID meetingId);
+
+    @Modifying(flushAutomatically = true)
+    @Query("delete from BusySlot b where b.meeting.id = :meetingId and b.user.id = :userId")
+    void deleteByMeetingIdAndUserId(@Param("meetingId") UUID meetingId, @Param("userId") UUID userId);
 }
