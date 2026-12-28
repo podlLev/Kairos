@@ -3,6 +3,7 @@ package com.kairos.meeting;
 import com.kairos.common.config.OpenApiConfig;
 import com.kairos.common.web.PageResponse;
 import com.kairos.meeting.dto.AddParticipantsRequest;
+import com.kairos.meeting.dto.ConfirmMeetingRequest;
 import com.kairos.meeting.dto.CreateMeetingRequest;
 import com.kairos.meeting.dto.MeetingResponse;
 import com.kairos.meeting.dto.MeetingSummary;
@@ -41,6 +42,7 @@ public class MeetingController {
 
     private final MeetingService meetingService;
     private final MeetingParticipantService participantService;
+    private final MeetingLifecycleService lifecycleService;
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -94,5 +96,19 @@ public class MeetingController {
                                    @PathVariable UUID id,
                                    @Valid @RequestBody RespondRequest request) {
         return participantService.respond(id, request.status(), AuthenticatedUser.from(jwt));
+    }
+
+    @PostMapping("/{id}/confirm")
+    @Operation(summary = "Confirm the meeting at the chosen start: checks that all participants and the room are free")
+    public MeetingResponse confirm(@AuthenticationPrincipal Jwt jwt,
+                                   @PathVariable UUID id,
+                                   @Valid @RequestBody ConfirmMeetingRequest request) {
+        return lifecycleService.confirm(id, request, AuthenticatedUser.from(jwt));
+    }
+
+    @PostMapping("/{id}/cancel")
+    @Operation(summary = "Cancel the meeting and free the calendars of its participants")
+    public MeetingResponse cancel(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        return lifecycleService.cancel(id, AuthenticatedUser.from(jwt));
     }
 }
