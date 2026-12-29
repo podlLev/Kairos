@@ -12,30 +12,30 @@ import java.util.Map;
 import java.util.UUID;
 
 /** Shared fixtures for the scheduling tests. */
-final class TestScheduling {
+public final class TestScheduling {
 
     private TestScheduling() {
     }
 
-    static SchedulingProperties properties() {
+    public static SchedulingProperties properties() {
         return new SchedulingProperties(Duration.ofMinutes(15), 5, 10, Duration.ofMinutes(45),
                 10, 16, 12, 13, new SchedulingProperties.Weights(3.0, 2.0, 1.5, 1.0, 0.5));
     }
 
-    static TimeInterval interval(String from, String to) {
+    public static TimeInterval interval(String from, String to) {
         return new TimeInterval(Instant.parse(from), Instant.parse(to));
     }
 
     /** A slot on Monday 2030-01-14 (UTC), e.g. {@code slot("11:00", "12:00")}. */
-    static TimeInterval slot(String from, String to) {
+    public static TimeInterval slot(String from, String to) {
         return interval("2030-01-14T" + from + ":00Z", "2030-01-14T" + to + ":00Z");
     }
 
-    static UserAvailability user(String zone, TimeInterval... free) {
+    public static UserAvailability user(String zone, TimeInterval... free) {
         return new UserAvailability(ZoneId.of(zone), List.of(free));
     }
 
-    static ScoringContext context(SchedulingPreferences preferences, UserAvailability... users) {
+    public static ScoringContext context(SchedulingPreferences preferences, UserAvailability... users) {
         Map<UUID, UserAvailability> participants = new LinkedHashMap<>();
         for (UserAvailability user : users) {
             participants.put(UUID.randomUUID(), user);

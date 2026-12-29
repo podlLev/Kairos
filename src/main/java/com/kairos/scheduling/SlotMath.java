@@ -9,7 +9,7 @@ import java.time.ZoneId;
 import java.time.ZonedDateTime;
 
 /** Helpers for comparing a slot with local clock times of a time zone. */
-final class SlotMath {
+public final class SlotMath {
 
     private SlotMath() {
     }
@@ -18,7 +18,7 @@ final class SlotMath {
      * The fraction (0 to 1) of the slot that lies within [from, to) of the local day(s) it touches,
      * as seen in {@code zone}.
      */
-    static double overlapFraction(TimeInterval slot, ZoneId zone, LocalTime from, LocalTime to) {
+    public static double overlapFraction(TimeInterval slot, ZoneId zone, LocalTime from, LocalTime to) {
         LocalDate firstDay = slot.start().atZone(zone).toLocalDate();
         LocalDate lastDay = slot.end().minusNanos(1).atZone(zone).toLocalDate();
 
