@@ -44,6 +44,7 @@ public class MeetingService {
     private final MeetingAccessPolicy access;
     private final MeetingAssembler assembler;
     private final MeetingNotifier notifier;
+    private final ProposalInvalidator invalidator;
 
     @Transactional
     public MeetingResponse create(CreateMeetingRequest request, AuthenticatedUser actor) {
@@ -108,8 +109,13 @@ public class MeetingService {
         meeting.setTitle(request.title().trim());
         meeting.setDescription(request.description());
         if (!confirmed) {
+            boolean schedulingInputsChanged = request.durationMinutes() != meeting.getDurationMinutes()
+                    || !Objects.equals(request.roomId(), currentRoomId);
             meeting.setDurationMinutes(request.durationMinutes());
             meeting.setRoom(findActiveRoom(request.roomId()));
+            if (schedulingInputsChanged) {
+                invalidator.invalidate(meeting);
+            }
         }
 
         List<Participant> all = participants.findByMeetingIdOrderByCreatedAtAsc(id);

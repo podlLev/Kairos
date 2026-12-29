@@ -37,6 +37,7 @@ public class MeetingParticipantService {
     private final FreeIntervalService freeIntervals;
     private final MeetingNotifier notifier;
     private final Clock clock;
+    private final ProposalInvalidator invalidator;
 
     /** Adds registered users and external e-mails; people who are already invited are skipped. */
     @Transactional
@@ -71,6 +72,9 @@ public class MeetingParticipantService {
         newInternal.forEach(user -> rows.add(Participant.builder().meeting(meeting).user(user).build()));
         newExternal.forEach(email -> rows.add(Participant.builder().meeting(meeting).externalEmail(email).build()));
         participants.saveAll(rows);
+        if (!rows.isEmpty()) {
+            invalidator.invalidate(meeting);
+        }
 
         return assembler.toResponse(meeting, participants.findByMeetingIdOrderByCreatedAtAsc(meetingId));
     }
@@ -88,6 +92,7 @@ public class MeetingParticipantService {
             throw new BadRequestException("The organizer cannot be removed from the meeting");
         }
         participants.delete(participant);
+        invalidator.invalidate(meeting);
     }
 
     /**
