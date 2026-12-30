@@ -62,6 +62,8 @@ class MeetingParticipantServiceTest {
     private FreeIntervalService freeIntervals;
     @Mock
     private MeetingNotifier notifier;
+    @Mock
+    private ProposalInvalidator invalidator;
 
     private MeetingParticipantService service;
     private User organizer;
@@ -70,7 +72,7 @@ class MeetingParticipantServiceTest {
     @BeforeEach
     void setUp() {
         service = new MeetingParticipantService(meetings, participants, resolver, access, assembler,
-                busySlots, freeIntervals, notifier, Clock.fixed(NOW, ZoneOffset.UTC));
+                busySlots, freeIntervals, notifier, Clock.fixed(NOW, ZoneOffset.UTC), invalidator);
         organizer = user();
         anna = user();
     }
@@ -95,6 +97,36 @@ class MeetingParticipantServiceTest {
         assertThat(rows.getValue()).hasSize(2);
         assertThat(rows.getValue().get(0).getUser()).isSameAs(boris);
         assertThat(rows.getValue().get(1).getExternalEmail()).isEqualTo("new@example.org");
+    }
+
+    @Test
+    void addingOrRemovingParticipantsDropsStaleProposals() {
+        Meeting meeting = meeting(MeetingStatus.PROPOSED);
+        Participant row = participantRow(meeting, anna);
+        when(meetings.findById(meeting.getId())).thenReturn(Optional.of(meeting));
+        when(participants.findByMeetingIdOrderByCreatedAtAsc(meeting.getId())).thenReturn(List.of());
+        when(participants.findById(row.getId())).thenReturn(Optional.of(row));
+        when(resolver.resolve(any(), any(), any())).thenReturn(
+                new ParticipantResolver.Attendees(List.of(anna), List.of()));
+
+        service.add(meeting.getId(), new AddParticipantsRequest(Set.of(anna.getId()), null), actor(organizer));
+        service.remove(meeting.getId(), row.getId(), actor(organizer));
+
+        verify(invalidator, org.mockito.Mockito.times(2)).invalidate(meeting);
+    }
+
+    @Test
+    void addingNobodyNewKeepsTheProposals() {
+        Meeting meeting = meeting(MeetingStatus.PROPOSED);
+        Participant existing = participantRow(meeting, anna);
+        when(meetings.findById(meeting.getId())).thenReturn(Optional.of(meeting));
+        when(participants.findByMeetingIdOrderByCreatedAtAsc(meeting.getId())).thenReturn(List.of(existing));
+        when(resolver.resolve(any(), any(), any())).thenReturn(
+                new ParticipantResolver.Attendees(List.of(anna), List.of()));
+
+        service.add(meeting.getId(), new AddParticipantsRequest(Set.of(anna.getId()), null), actor(organizer));
+
+        verify(invalidator, never()).invalidate(any());
     }
 
     @Test

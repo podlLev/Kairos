@@ -58,6 +58,8 @@ class MeetingServiceTest {
     private MeetingAssembler assembler;
     @Mock
     private MeetingNotifier notifier;
+    @Mock
+    private ProposalInvalidator invalidator;
 
     @InjectMocks
     private MeetingService service;
@@ -130,6 +132,30 @@ class MeetingServiceTest {
         assertThat(meeting.getDescription()).isEqualTo("text");
         assertThat(meeting.getDurationMinutes()).isEqualTo(90);
         verify(notifier, never()).updated(any(), anyCollection());
+    }
+
+    @Test
+    void changingTheDurationOfADraftDropsStaleProposals() {
+        User organizer = user();
+        Meeting meeting = meeting(organizer, MeetingStatus.PROPOSED);
+        when(meetings.findById(meeting.getId())).thenReturn(Optional.of(meeting));
+        when(participants.findByMeetingIdOrderByCreatedAtAsc(meeting.getId())).thenReturn(List.of());
+
+        service.update(meeting.getId(), new UpdateMeetingRequest("T", null, 90, null), actor(organizer));
+
+        verify(invalidator).invalidate(meeting);
+    }
+
+    @Test
+    void changingOnlyTheTitleKeepsTheProposals() {
+        User organizer = user();
+        Meeting meeting = meeting(organizer, MeetingStatus.PROPOSED);
+        when(meetings.findById(meeting.getId())).thenReturn(Optional.of(meeting));
+        when(participants.findByMeetingIdOrderByCreatedAtAsc(meeting.getId())).thenReturn(List.of());
+
+        service.update(meeting.getId(), new UpdateMeetingRequest("Another title", null, 60, null), actor(organizer));
+
+        verify(invalidator, never()).invalidate(any());
     }
 
     @Test

@@ -43,4 +43,16 @@ public interface MeetingRepository extends JpaRepository<Meeting, UUID> {
     boolean existsConfirmedInRoom(@Param("roomId") UUID roomId,
                                   @Param("start") Instant start,
                                   @Param("end") Instant end);
+
+    /** Confirmed meetings that occupy the room at some moment of [from, to). */
+    @Query("""
+            select m from Meeting m
+            where m.room.id = :roomId
+              and m.status = com.kairos.meeting.MeetingStatus.CONFIRMED
+              and m.startTime < :to
+              and m.endTime > :from
+            """)
+    List<Meeting> findConfirmedInRoom(@Param("roomId") UUID roomId,
+                                      @Param("from") Instant from,
+                                      @Param("to") Instant to);
 }

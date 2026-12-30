@@ -108,6 +108,27 @@ class FreeIntervalServiceTest {
     }
 
     @Test
+    void availabilityReturnsEachUsersOwnFreeIntervalsAndZone() {
+        User anna = user("UTC");
+        User kyiv = user("Europe/Kyiv");
+        Set<UUID> ids = ids(anna, kyiv);
+        when(users.findAllById(ids)).thenReturn(List.of(anna, kyiv));
+        when(workingHours.findByUserIdIn(ids)).thenReturn(List.of());
+        when(busySlots.findOverlapping(ids, MONDAY.start(), MONDAY.end()))
+                .thenReturn(List.of(busy(anna, "2030-01-14T10:00:00Z", "2030-01-14T11:00:00Z")));
+
+        var result = service.availability(ids, MONDAY);
+
+        assertThat(result.get(anna.getId()).zone().getId()).isEqualTo("UTC");
+        assertThat(result.get(anna.getId()).free()).containsExactly(
+                range("2030-01-14T09:00:00Z", "2030-01-14T10:00:00Z"),
+                range("2030-01-14T11:00:00Z", "2030-01-14T18:00:00Z"));
+        assertThat(result.get(kyiv.getId()).zone().getId()).isEqualTo("Europe/Kyiv");
+        assertThat(result.get(kyiv.getId()).free()).containsExactly(
+                range("2030-01-14T07:00:00Z", "2030-01-14T16:00:00Z"));
+    }
+
+    @Test
     void returnsNothingOnWeekends() {
         User anna = user("UTC");
         Set<UUID> ids = ids(anna);
